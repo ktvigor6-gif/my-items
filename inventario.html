@@ -1,0 +1,164 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8">
+  <title>My Items</title>
+  <style>
+    body { font-family: Arial, sans-serif; margin: 20px; background: #f4f4f4; }
+    h1 { text-align: center; }
+    form { margin-bottom: 20px; background: #fff; padding: 15px; border-radius: 10px; }
+    input, select, button { margin: 5px; padding: 8px; }
+
+    .category-section { margin-bottom: 40px; }
+    .category-section h2 { margin-bottom: 15px; }
+
+    .grid {
+      display: grid;
+      grid-template-columns: repeat(auto-fill, minmax(180px, 1fr));
+      gap: 15px;
+    }
+
+    .card {
+      background: #222;
+      color: #fff;
+      border-radius: 10px;
+      padding: 10px;
+      text-align: center;
+      box-shadow: 0 3px 6px rgba(0,0,0,0.3);
+    }
+
+    .card img {
+      width: 100px;
+      height: auto;
+      margin-bottom: 8px;
+    }
+
+    .item-name { font-size: 16px; font-weight: bold; margin-bottom: 6px; }
+    .values { font-size: 15px; margin-bottom: 12px; }
+
+    .btn { border: none; padding: 6px 12px; font-size: 14px; border-radius: 5px; cursor: pointer; margin: 3px; }
+    .delete-btn { background: #e74c3c; color: #fff; }
+    .delete-btn:hover { background: #c0392b; }
+    .edit-btn { background: #3498db; color: #fff; }
+    .edit-btn:hover { background: #2980b9; }
+  </style>
+</head>
+<body>
+  <h1>Item Inventory</h1>
+  
+  <form id="itemForm">
+    <input type="text" id="name" placeholder="Item name" required>
+    <input type="url" id="photo" placeholder="Photo URL" required>
+    <input type="text" id="valueS" placeholder="Value in 💲" required>
+    <input type="text" id="valueBeex" placeholder="Value in Beex" required>
+
+    <select id="category" required>
+      <option value="" disabled selected>Select category</option>
+      <option value="Hairs">Hairs</option>
+      <option value="Faces">Faces</option>
+      <option value="Tops">Tops</option>
+      <option value="Bottoms">Bottoms</option>
+      <option value="Shoes">Shoes</option>
+      <option value="Hand Accessories">Hand Accessories</option>
+      <option value="Symbz">Symbz</option>
+      <option value="Mixed">Mixed</option>
+    </select>
+
+    <button type="submit" id="submitBtn">Add</button>
+  </form>
+
+  <div id="categoriesContainer"></div>
+
+  <script>
+    const form = document.getElementById('itemForm');
+    const categoriesContainer = document.getElementById('categoriesContainer');
+    const submitBtn = document.getElementById('submitBtn');
+    const categorySelect = document.getElementById('category');
+
+    // Carrega os itens salvos no localStorage ou inicia um array vazio
+    let items = JSON.parse(localStorage.getItem('items')) || [];
+    let editIndex = null;
+
+    const categories = ["Hairs", "Faces", "Tops", "Bottoms", "Shoes", "Hand Accessories", "Symbz", "Mixed"];
+
+    function renderTable() {
+      categoriesContainer.innerHTML = '';
+      const selectedCategory = categorySelect.value;
+
+      const filteredItems = items.filter(item => item.category === selectedCategory);
+
+      if (filteredItems.length > 0) {
+        let sectionHTML = `
+          <div class="category-section">
+            <h2>${selectedCategory}</h2>
+            <div class="grid">
+        `;
+
+        filteredItems.forEach(item => {
+          sectionHTML += `
+            <div class="card">
+              <img src="${item.photo}" alt="photo">
+              <div class="item-name">${item.name}</div>
+              <div class="values">💲 ${item.valueS} | Beex: ${item.valueBeex}</div>
+              <button class="btn edit-btn" onclick="editItem(${items.indexOf(item)})">Edit</button>
+              <button class="btn delete-btn" onclick="removeItem(${items.indexOf(item)})">Delete</button>
+            </div>
+          `;
+        });
+
+        sectionHTML += `</div></div>`;
+        categoriesContainer.innerHTML = sectionHTML;
+      } else {
+        categoriesContainer.innerHTML = `<p style="text-align:center;">No items in this category.</p>`;
+      }
+
+      // Salva automaticamente todos os itens no localStorage
+      localStorage.setItem('items', JSON.stringify(items));
+    }
+
+    form.addEventListener('submit', (e) => {
+      e.preventDefault();
+      const name = document.getElementById('name').value;
+      const photo = document.getElementById('photo').value;
+      const valueS = document.getElementById('valueS').value;
+      const valueBeex = document.getElementById('valueBeex').value;
+      const category = categorySelect.value;
+
+      if (editIndex === null) {
+        // Adiciona novo item
+        items.push({ name, photo, valueS, valueBeex, category });
+      } else {
+        // Edita item existente
+        items[editIndex] = { name, photo, valueS, valueBeex, category };
+        editIndex = null;
+        submitBtn.textContent = "Add";
+      }
+
+      renderTable();
+      form.reset();
+      categorySelect.value = category; // mantém a categoria selecionada
+    });
+
+    function removeItem(index) {
+      items.splice(index, 1);
+      renderTable();
+    }
+
+    function editItem(index) {
+      const item = items[index];
+      document.getElementById('name').value = item.name;
+      document.getElementById('photo').value = item.photo;
+      document.getElementById('valueS').value = item.valueS;
+      document.getElementById('valueBeex').value = item.valueBeex;
+      categorySelect.value = item.category;
+
+      editIndex = index;
+      submitBtn.textContent = "Save Changes";
+    }
+
+    categorySelect.addEventListener('change', () => renderTable());
+
+    renderTable();
+  </script>
+</body>
+</html>
